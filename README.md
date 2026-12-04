@@ -12,6 +12,18 @@
 
 ---
 
+## 🧭 What this service does
+
+- **Does**: run the client — Passkey (WebAuthn) login, the WhatsApp-style Dual Inbox with `Chats` for personal `did:sonaraim:` conversations and `Empresas` for verified `did:web` services, message dispatch to the node relay, signed Zero-HTML cards, one-tap consent revocation with a signed receipt, Instant Clip for un-onboarded recipients, and the React Native mobile app.
+- **Does not**: store plaintext on the server, execute HTML or scripts from businesses, or mix business cards into personal chats.
+- **Talks to**: `sonaraim-node` (relay mailboxes, PSI, media presigning), `sonaraim-b2b` (card actions), and LiveKit for calls.
+
+**Ecosystem**: [Coordinator `alfonsodg/sonaraim`](https://github.com/alfonsodg/sonaraim) · [`sonaraim-protocol`](https://github.com/alfonsodg/sonaraim-protocol) · [`sonaraim-node`](https://github.com/alfonsodg/sonaraim-node) · [`sonaraim-b2b`](https://github.com/alfonsodg/sonaraim-b2b) · [`sonaraim-admin`](https://github.com/alfonsodg/sonaraim-admin) · [`sonaraim-app`](https://github.com/alfonsodg/sonaraim-app)
+**Live endpoint**: [`https://sonaraim.apulab.info`](https://sonaraim.apulab.info/login) and the federated second client [`https://sonaraim.apulab.info:8443`](https://sonaraim.apulab.info:8443/login).
+**Docs**: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/CONFIGURATION.md](docs/CONFIGURATION.md) · [docs/DIAGRAMS.md](docs/DIAGRAMS.md)
+
+---
+
 ## ⚡ Core Capabilities
 
 - **Dual Inbox Architecture (`src/dualInbox.mjs`)**: Cryptographically segregates incoming IETF MLS (RFC 9420) envelopes into two strictly isolated streams:
