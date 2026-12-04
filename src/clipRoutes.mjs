@@ -40,12 +40,18 @@ export async function handleClipAndConsentRoutes(req, res, url, ctx) {
 
     // HTML form flow: redirect back to the authenticated session mailbox so the
     // revocation receipt is rendered together with the user's real envelopes
-    // instead of a placeholder inbox (issue #34).
+    // instead of a placeholder inbox (issue #34), keeping the business tab open (#35).
     const session = verifyAppSessionCookie(req.headers.cookie, ctx.sessionSecret);
     const sessionUserDid = session.valid ? String(session.userDid ?? '').trim() : '';
+    const tab = String(body.tab || 'empresas').trim() === 'chats' ? 'chats' : 'empresas';
+    const card = String(body.card || '').trim();
     const params = new URLSearchParams();
+    params.set('tab', tab);
     if (sessionUserDid) {
       params.set('mailboxId', sessionUserDid);
+    }
+    if (card) {
+      params.set('card', card);
     }
     params.set('revoked', tenantDid);
     params.set('revokedAt', revokedAt);

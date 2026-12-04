@@ -90,6 +90,8 @@ function renderServiceCard(card) {
     .join(' ');
   const revokeForm = `<form method="POST" action="/inbox/consent/revoke">
       <input type="hidden" name="tenantDid" value="${safeTenant}" />
+      <input type="hidden" name="tab" value="empresas" />
+      <input type="hidden" name="card" value="${escapeHtml(card.title)}" />
       <button type="submit" class="revoke">Revoke Consent</button>
     </form>`;
 
