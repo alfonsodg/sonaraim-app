@@ -446,11 +446,12 @@ test('Issue #9: decode live Node items[].payload_hex into Dual Inbox streams and
       text: 'See you tomorrow!',
     });
     assert.equal(directSend.delivered, true);
-    assert.equal(storedItems.length, 3);
+    // Route send stores the recipient envelope plus the sender's own copy (issue #35).
+    assert.equal(storedItems.length, 4);
 
     // 3. Verify fetchMailboxEnvelopes decodes payload_hex
     const synced = await fetchMailboxEnvelopes(mockNodeUrl, 'did:sonaraim:bob');
-    assert.equal(synced.envelopes.length, 3);
+    assert.equal(synced.envelopes.length, 4);
     assert.equal(synced.envelopes[0].decodedPayload.title, 'Package Dispatched #771');
 
     // 4. Verify GET /inbox?mailboxId=did:sonaraim:bob renders both decoded B2B card & P2P messages

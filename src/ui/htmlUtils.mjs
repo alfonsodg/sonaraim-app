@@ -168,19 +168,44 @@ export function renderAppShell({ title, contentHtml, passkey }) {
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#090d16" />
+  <meta name="theme-color" content="#008069" />
   <title>${safeTitle}</title>
   <style>
-    :root { --bg:#090d16; --card:#121826; --text:#f3f4f6; --accent:#22d3ee; }
+    :root {
+      --bg:#f0f2f5; --card:#ffffff; --text:#111b21; --muted:#667781;
+      --accent:#00a884; --border:#e1e1de; --head:#008069;
+    }
     * { box-sizing:border-box; }
-    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); overflow-x:hidden; }
-    header { padding:1rem 1.25rem; border-bottom:1px solid #1f2937; }
-    main { max-width:960px; margin:0 auto; padding:1.25rem; display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); }
-    section { background:var(--card); border:1px solid #1f2937; border-radius:12px; padding:1rem; overflow-wrap:anywhere; }
+    body {
+      margin:0; font-family:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;
+      background:var(--bg); color:var(--text); overflow-x:hidden;
+    }
+    header { background:var(--head); color:#fff; padding:0.85rem 1.25rem; }
+    header h1 { margin:0; font-size:1.15rem; font-weight:700; }
+    main {
+      max-width:960px; margin:0 auto; padding:1.25rem; display:grid; gap:1rem;
+      grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));
+    }
+    section {
+      background:var(--card); border:1px solid var(--border); border-radius:12px;
+      padding:1.1rem; overflow-wrap:anywhere; box-shadow:0 1px 2px rgba(11,20,26,.08);
+    }
+    h2 { margin-top:0; font-size:1.05rem; }
     form { display:inline-block; margin:0.25rem 0.25rem 0 0; max-width:100%; }
-    input, select, textarea { max-width:100%; border:1px solid #374151; border-radius:6px; padding:0.45rem 0.6rem; background:#1f2937; color:#f3f4f6; }
-    button { background:var(--accent); color:#042f2e; border:none; border-radius:8px; padding:0.5rem 0.9rem; font-weight:600; cursor:pointer; }
-    .banner { background:#064e3b; color:#ecfdf5; border:1px solid #10b981; border-radius:8px; padding:0.75rem 1rem; margin-bottom:1rem; overflow-wrap:anywhere; }
+    label { color:var(--muted); font-size:0.9rem; }
+    input, select, textarea {
+      max-width:100%; border:1px solid var(--border); border-radius:8px;
+      padding:0.5rem 0.65rem; background:#fff; color:var(--text); font-size:0.95rem;
+    }
+    button {
+      background:var(--accent); color:#fff; border:none; border-radius:999px;
+      padding:0.5rem 1.05rem; font-weight:600; cursor:pointer; font-size:0.95rem;
+    }
+    .banner {
+      background:#e7fce3; color:#0b6b3a; border:1px solid #b7e4c7; border-radius:8px;
+      padding:0.75rem 1rem; margin-bottom:1rem; overflow-wrap:anywhere;
+    }
+    code { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:0.85em; }
     @media (max-width:768px) { main { padding:0.9rem; } }
     @media (max-width:375px) { header { padding:0.75rem; } main { padding:0.75rem; } }
   </style>
