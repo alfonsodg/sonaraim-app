@@ -230,9 +230,10 @@ export function renderChatShell({ title, contentHtml }) {
           .join('|');
       }
       function isTyping() {
-        return Array.prototype.some.call(document.querySelectorAll('.wa-compose input'), function (input) {
-          return (input.value || '').trim() !== '';
-        });
+        // Only the message body blocks a refresh: the recipient field is pre-filled by the
+        // server with the active peer, so treating it as typing would disable the poller.
+        var text = document.querySelector('.wa-compose input[name="text"]');
+        return !!text && (text.value || '').trim() !== '';
       }
       setInterval(function () {
         if (isTyping()) return;
@@ -244,7 +245,13 @@ export function renderChatShell({ title, contentHtml }) {
           .then(function (html) {
             if (!html) return;
             var next = new DOMParser().parseFromString(html, 'text/html');
-            if (signature(next) !== signature(document)) window.location.reload();
+            if (signature(next) !== signature(document)) {
+              try {
+                document.body.innerHTML = next.body.innerHTML;
+              } catch (err) {
+                window.location.reload();
+              }
+            }
           })
           .catch(function () {});
       }, POLL_MS);
