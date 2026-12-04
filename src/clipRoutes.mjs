@@ -3,10 +3,10 @@
  */
 
 import crypto from 'node:crypto';
-import { renderInboxView } from './ui/inboxView.mjs';
 import { renderInstantClipView } from './ui/instantClipView.mjs';
 import { createSignedCardAction } from './cardRenderer.mjs';
 import { readRequestBody, prefersJson } from './apiRoutes.mjs';
+import { verifyAppSessionCookie } from './sessionCookie.mjs';
 
 /**
  * Handles Instant Clip actions and promotional consent revocation routes.
@@ -18,7 +18,8 @@ import { readRequestBody, prefersJson } from './apiRoutes.mjs';
  *   router: import('./dualInbox.mjs').DualInboxRouter,
  *   sessionPrivateKey: crypto.KeyObject,
  *   defaultMerchantDid: string,
- *   counters: { clipActionsTotal: number, consentRevocationsTotal: number }
+ *   counters: { clipActionsTotal: number, consentRevocationsTotal: number },
+ *   sessionSecret?: string
  * }} ctx
  * @returns {Promise<boolean>} True if the route was handled.
  */
@@ -37,13 +38,19 @@ export async function handleClipAndConsentRoutes(req, res, url, ctx) {
       return true;
     }
 
-    const html = renderInboxView({
-      personalMessages: [{ from: 'did:sonaraim:bob', preview: 'Encrypted MLS hello' }],
-      serviceCards: [],
-      revocationReceipt: { tenantDid, revokedAt },
-    });
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(html);
+    // HTML form flow: redirect back to the authenticated session mailbox so the
+    // revocation receipt is rendered together with the user's real envelopes
+    // instead of a placeholder inbox (issue #34).
+    const session = verifyAppSessionCookie(req.headers.cookie, ctx.sessionSecret);
+    const sessionUserDid = session.valid ? String(session.userDid ?? '').trim() : '';
+    const params = new URLSearchParams();
+    if (sessionUserDid) {
+      params.set('mailboxId', sessionUserDid);
+    }
+    params.set('revoked', tenantDid);
+    params.set('revokedAt', revokedAt);
+    res.writeHead(303, { Location: `/inbox?${params.toString()}` });
+    res.end();
     return true;
   }
 

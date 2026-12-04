@@ -183,10 +183,14 @@ export function createAppRequestHandler(config = {}) {
       }
       const sessionUserDid = check.valid ? String(check.userDid ?? '').trim() : '';
 
-      const personalMessages = [{ from: 'did:sonaraim:bob', preview: 'Encrypted MLS hello' }];
+      const personalMessages = [];
       const serviceCards = [];
       const rawMailbox = String(url.searchParams.get('mailboxId') || sessionUserDid || '').trim();
       const sentTo = String(url.searchParams.get('sentTo') || '').trim();
+      const revokedTenant = String(url.searchParams.get('revoked') || '').trim();
+      const revokedAt = String(url.searchParams.get('revokedAt') || '').trim();
+      const revocationReceipt =
+        revokedTenant && revokedAt ? { tenantDid: revokedTenant, revokedAt } : null;
       const mailboxId = rawMailbox.startsWith('did:sonaraim: ')
         ? `did:sonaraim:+${rawMailbox.slice('did:sonaraim: '.length).trim()}`
         : rawMailbox;
@@ -236,17 +240,10 @@ export function createAppRequestHandler(config = {}) {
         }
       }
 
-      if (serviceCards.length === 0) {
-        serviceCards.push({
-          tenantDid: defaultMerchantDid,
-          title: 'Appointment Confirmation',
-          actions: ['Confirm'],
-        });
-      }
-
       const html = renderInboxView({
         personalMessages, serviceCards, linkedPhone,
         activeUserDid: sessionUserDid || mailboxId || 'did:sonaraim:user', sentTo,
+        revocationReceipt,
       });
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(html);
@@ -259,6 +256,7 @@ export function createAppRequestHandler(config = {}) {
         sessionPrivateKey,
         defaultMerchantDid,
         counters,
+        sessionSecret,
       })
     ) {
       return;

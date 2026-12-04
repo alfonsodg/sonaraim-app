@@ -112,7 +112,7 @@ test('Issue #5: renderInboxView renders 1-tap POST /inbox/consent/revoke forms a
   assert.match(html, /Consent revoked for/i);
 });
 
-test('Issue #5: POST /c/:token/act and POST /inbox/consent/revoke return 200 OK with signed confirmation / revocation receipt', async () => {
+test('Issue #5: POST /c/:token/act returns 200 OK with signed confirmation and POST /inbox/consent/revoke redirects to the receipt page', async () => {
   const { baseUrl, close } = await startAppTestServer({
     nodeApiBaseUrl: 'http://127.0.0.1:8090',
     appHttpPort: 0,
@@ -159,9 +159,11 @@ test('Issue #5: POST /c/:token/act and POST /inbox/consent/revoke return 200 OK 
       },
       body: 'tenantDid=did%3Aweb%3Aclinic.example.com',
     });
-    assert.equal(formRevoke.status, 200);
-    assert.match(formRevoke.body, /Consent revoked for/i);
-    assert.match(formRevoke.body, /did:web:clinic\.example\.com/);
+    assert.equal(formRevoke.status, 303);
+    const revokeLocation = String(formRevoke.headers.location ?? '');
+    assert.match(revokeLocation, /^\/inbox\?/);
+    assert.match(revokeLocation, /revoked=did%3Aweb%3Aclinic\.example\.com/);
+    assert.match(revokeLocation, /revokedAt=/);
 
     const jsonRevoke = await httpRequest(`${baseUrl}/inbox/consent/revoke`, {
       method: 'POST',
