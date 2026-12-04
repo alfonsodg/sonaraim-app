@@ -289,6 +289,32 @@ test('Issue #35: /inbox renders WhatsApp-style chats, tabs and bubbles, and send
     assert.match(empresas.body, /action="\/inbox\/consent\/revoke"/);
     assert.match(empresas.body, /Revoke Consent/);
     assert.match(empresas.body, /class="wa-card"/);
+
+    // 7. Revoking from the business tab keeps that tab open and renders the receipt
+    const revoke = await httpRequest(`${baseUrl}/inbox/consent/revoke`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Cookie: aliceCookie,
+      },
+      body: new URLSearchParams({
+        tenantDid: 'did:web:clinic.example.com',
+        tab: 'empresas',
+        card: 'Kiroween Lab Results & Appointment',
+      }).toString(),
+    });
+    assert.equal(revoke.status, 303);
+    const revokeLocation = String(revoke.headers.location ?? '');
+    assert.match(revokeLocation, /tab=empresas/);
+    assert.match(revokeLocation, /card=Kiroween\+Lab\+Results/);
+    assert.match(revokeLocation, /revoked=did%3Aweb%3Aclinic\.example\.com/);
+
+    const afterRevoke = await httpRequest(`${baseUrl}${revokeLocation}`, {
+      headers: { Cookie: aliceCookie },
+    });
+    assert.equal(afterRevoke.status, 200);
+    assert.match(afterRevoke.body, /Consent revoked for/);
+    assert.match(personalListHtml(afterRevoke.body), /WhatsApp-style bubble from Alice\./);
   } finally {
     await close();
     await new Promise((r) => mockNode.close(() => r()));
