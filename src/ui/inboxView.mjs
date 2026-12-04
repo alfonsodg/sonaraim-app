@@ -96,6 +96,7 @@ function renderServiceCard(card) {
     </form>`;
 
   return `<article class="wa-card">
+    <span class="wa-verified">VERIFIED BUSINESS · did:web</span>
     <h3>${escapeHtml(card.title)}</h3>
     <p class="tenant">${safeTenant}</p>
     <div class="actions">${actionForms} ${revokeForm}</div>
@@ -157,7 +158,7 @@ export function renderInboxView({
     <div class="wa-brand">Sonaraim</div>
     <nav class="wa-tabs" aria-label="Inbox streams">
       <a class="wa-tab${tab === 'chats' ? ' active' : ''}" href="${escapeHtml(chatsTabHref)}">Chats<span class="count">${convs.length}</span></a>
-      <a class="wa-tab${tab === 'empresas' ? ' active' : ''}" href="${escapeHtml(empresasTabHref)}">Empresas<span class="count">${cards.length}</span></a>
+      <a class="wa-tab empresas${tab === 'empresas' ? ' active' : ''}" href="${escapeHtml(empresasTabHref)}">Empresas<span class="count">${cards.length}</span></a>
     </nav>
     <div class="wa-identity">Active Identity: <code id="active-user-did">${escapeHtml(selfDid || 'did:sonaraim:user')}</code></div>
   </div>`;
@@ -258,7 +259,7 @@ export function renderInboxView({
 
   const servicesRefreshHref = inboxHref({ tab: 'empresas', mailboxId, card: activeCard?.title ?? '' });
 
-  const servicesPaneHtml = `<section class="wa-chat" aria-labelledby="services-stream"${tab === 'empresas' ? '' : ' hidden'}>
+  const servicesPaneHtml = `<section class="wa-chat services" aria-labelledby="services-stream"${tab === 'empresas' ? '' : ' hidden'}>
     <header class="wa-chat-head">
       ${
         activeCard
