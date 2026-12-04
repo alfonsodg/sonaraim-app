@@ -214,6 +214,41 @@ export function renderChatShell({ title, contentHtml }) {
         navigator.serviceWorker.register('/sw.js').catch(() => {});
       });
     }
+
+    // Auto-refresh (#40): a message sent from the other client must show up without
+    // pressing the refresh control. The page is server-rendered, so the poller compares
+    // the visible conversations, bubbles and cards against a fresh render and reloads
+    // only when they changed and the user is not typing.
+    (function () {
+      var POLL_MS = 5000;
+      var SELECTOR = '.wa-item-preview, .wa-bubble, .wa-card h3';
+      function signature(root) {
+        return Array.prototype.map
+          .call(root.querySelectorAll(SELECTOR), function (el) {
+            return (el.textContent || '').trim();
+          })
+          .join('|');
+      }
+      function isTyping() {
+        return Array.prototype.some.call(document.querySelectorAll('.wa-compose input'), function (input) {
+          return (input.value || '').trim() !== '';
+        });
+      }
+      setInterval(function () {
+        if (isTyping()) return;
+        fetch(window.location.href, { headers: { Accept: 'text/html' }, cache: 'no-store' })
+          .then(function (res) {
+            if (!res.ok) return null;
+            return res.text();
+          })
+          .then(function (html) {
+            if (!html) return;
+            var next = new DOMParser().parseFromString(html, 'text/html');
+            if (signature(next) !== signature(document)) window.location.reload();
+          })
+          .catch(function () {});
+      }, POLL_MS);
+    })();
   </script>
 </body>
 </html>`;
