@@ -23,7 +23,20 @@ export function renderInboxView({
   revocationReceipt = null,
   linkedPhone = null,
   pairingSession = null,
+  activeUserDid = null,
+  sentTo = null,
 } = {}) {
+  const identityBarHtml = activeUserDid
+    ? `<div class="banner" style="background:#0f172a; border-color:#22d3ee; color:#e0f2fe; display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+        <span>🔐 Active Identity: <strong><code id="active-user-did">${escapeHtml(activeUserDid)}</code></strong></span>
+        <a href="/inbox?mailboxId=${encodeURIComponent(activeUserDid)}" style="color:#22d3ee; font-weight:600; text-decoration:none;">↻ Refresh Mailbox</a>
+      </div>`
+    : '';
+  const sentBannerHtml = sentTo
+    ? `<div class="banner" role="status" aria-live="polite">
+        ✓ Encrypted P2P envelope dispatched via <code>sonaraim-node</code> to <strong><code>${escapeHtml(sentTo)}</code></strong>
+      </div>`
+    : '';
   const bannerHtml = revocationReceipt
     ? `<div class="banner" role="status" aria-live="polite">
         <strong>Consent revoked for</strong> <code>${escapeHtml(revocationReceipt.tenantDid)}</code>
@@ -92,8 +105,10 @@ export function renderInboxView({
 
   const contentHtml = `
     <section aria-labelledby="personal-stream">
+      ${identityBarHtml}
+      ${sentBannerHtml}
       <h2 id="personal-stream">Personal Stream</h2>
-      <ul>${personalRows}</ul>
+      <ul id="personal-message-list">${personalRows}</ul>
       ${sendFormHtml}
     </section>
     <section aria-labelledby="services-stream">
