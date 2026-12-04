@@ -44,15 +44,17 @@ export function renderInboxView({
       </div>`
     : '';
 
-  const personalRows = personalMessages
-    .map((msg) => {
-      const mediaBadge =
-        msg.mediaPointer && typeof msg.mediaPointer === 'object'
-          ? `<div><small>📎 encrypted attachment: <code>${escapeHtml(msg.mediaPointer.mimeType ?? 'media')}</code> · <code>${escapeHtml(msg.mediaPointer.fileName ?? msg.mediaPointer.sha256 ?? '')}</code> · <a href="${escapeHtml(msg.mediaPointer.mediaUrl ?? '#')}">fetch blob</a></small></div>`
-          : '';
-      return `<li><strong>${escapeHtml(msg.from)}</strong>: <span>${escapeHtml(msg.preview)}</span>${mediaBadge}</li>`;
-    })
-    .join('');
+  const personalRows = personalMessages.length
+    ? personalMessages
+        .map((msg) => {
+          const mediaBadge =
+            msg.mediaPointer && typeof msg.mediaPointer === 'object'
+              ? `<div><small>📎 encrypted attachment: <code>${escapeHtml(msg.mediaPointer.mimeType ?? 'media')}</code> · <code>${escapeHtml(msg.mediaPointer.fileName ?? msg.mediaPointer.sha256 ?? '')}</code> · <a href="${escapeHtml(msg.mediaPointer.mediaUrl ?? '#')}">fetch blob</a></small></div>`
+              : '';
+          return `<li><strong>${escapeHtml(msg.from)}</strong>: <span>${escapeHtml(msg.preview)}</span>${mediaBadge}</li>`;
+        })
+        .join('')
+    : '<li class="empty-state">No encrypted messages yet — this relay mailbox is empty.</li>';
 
   const sendFormHtml = `
     <form method="POST" action="/inbox/messages" style="display:flex; flex-direction:column; gap:0.5rem; margin-top:1rem;">
@@ -61,33 +63,35 @@ export function renderInboxView({
       <button type="submit" style="align-self:flex-start;">Send Message</button>
     </form>`;
 
-  const serviceRows = serviceCards
-    .map((card) => {
-      const safeTenant = escapeHtml(card.tenantDid);
-      const safeClipToken = escapeHtml(card.clipToken ?? 'inbox_card');
-      const actionForms = (card.actions ?? [])
-        .map((act) => {
-          const safeAct = escapeHtml(act);
-          return `<form method="POST" action="/c/${safeClipToken}/act">
+  const serviceRows = serviceCards.length
+    ? serviceCards
+        .map((card) => {
+          const safeTenant = escapeHtml(card.tenantDid);
+          const safeClipToken = escapeHtml(card.clipToken ?? 'inbox_card');
+          const actionForms = (card.actions ?? [])
+            .map((act) => {
+              const safeAct = escapeHtml(act);
+              return `<form method="POST" action="/c/${safeClipToken}/act">
             <input type="hidden" name="action" value="${safeAct}" />
             <input type="hidden" name="tenantDid" value="${safeTenant}" />
             <button type="submit">${safeAct}</button>
           </form>`;
-        })
-        .join(' ');
+            })
+            .join(' ');
 
-      const revokeForm = `<form method="POST" action="/inbox/consent/revoke">
+          const revokeForm = `<form method="POST" action="/inbox/consent/revoke">
         <input type="hidden" name="tenantDid" value="${safeTenant}" />
         <button type="submit">Revoke Consent</button>
       </form>`;
 
-      return `<article style="margin-bottom:1rem; border-top:1px solid #1f2937; padding-top:0.75rem;">
+          return `<article style="margin-bottom:1rem; border-top:1px solid #1f2937; padding-top:0.75rem;">
         <h3>${escapeHtml(card.title)}</h3>
         <p><code>${safeTenant}</code></p>
         <div>${actionForms} ${revokeForm}</div>
       </article>`;
-    })
-    .join('');
+        })
+        .join('')
+    : '<p class="empty-state">No verified service cards yet — no consented did:web service has sent a card.</p>';
 
   const phoneSection = linkedPhone
     ? `<p>Linked Phone: <code>${escapeHtml(linkedPhone)}</code></p>`
