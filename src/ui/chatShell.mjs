@@ -50,6 +50,7 @@ export function renderChatShell({ title, contentHtml }) {
       padding: 6px 13px; border-radius: 999px; white-space: nowrap;
     }
     .wa-tab.active { background: rgba(255,255,255,.2); color: #fff; }
+    .wa-tab.empresas.active { background: #7f66ff; color: #fff; }
     .wa-tab .count {
       background: rgba(0,0,0,.22); border-radius: 999px; padding: 1px 7px;
       font-size: 11.5px; margin-left: 4px;
@@ -99,6 +100,12 @@ export function renderChatShell({ title, contentHtml }) {
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .wa-chat { display: flex; flex-direction: column; min-height: 0; background: var(--wa-bg); }
+    .wa-chat.services { border-top: 3px solid #7f66ff; }
+    .wa-chat.services .wa-chat-head { background: #f3f0ff; }
+    .wa-verified {
+      display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: .05em;
+      background: #7f66ff; color: #fff; border-radius: 999px; padding: 3px 9px; margin-bottom: 7px;
+    }
     .wa-chat-head {
       background: var(--wa-head); border-bottom: 1px solid var(--wa-border);
       padding: 8px 14px; display: flex; align-items: center; gap: 10px; flex: 0 0 auto;
@@ -154,8 +161,8 @@ export function renderChatShell({ title, contentHtml }) {
       padding: 8px 18px; font-size: 13.5px; font-weight: 700; cursor: pointer;
     }
     .wa-card {
-      background: #fff; border: 1px solid var(--wa-border); border-radius: 10px;
-      padding: 12px 14px; box-shadow: 0 1px 2px rgba(11,20,26,.08); max-width: 470px;
+      background: #fff; border: 1px solid var(--wa-border); border-left: 4px solid #7f66ff;
+      border-radius: 10px; padding: 12px 14px; box-shadow: 0 1px 2px rgba(11,20,26,.08); max-width: 470px;
     }
     .wa-card h3 { margin: 0 0 4px; font-size: 15px; }
     .wa-card .tenant {
