@@ -45,6 +45,83 @@ export function renderAppShell({ title, contentHtml, passkey }) {
     return btoa(bin).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
   }
   async function sonaraimPasskeyLogin(userDid) {
+    const cleanDid = (userDid || 'did:sonaraim:alice').trim();
+    const rpId = window.location.hostname || '127.0.0.1';
+    const origin = window.location.origin;
+    if (window.crypto && window.crypto.subtle) {
+      const regChalRes = await fetch('/auth/passkey/register/challenge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userDid: cleanDid, rpId, origin }),
+      });
+      if (regChalRes.ok) {
+        const regChal = await regChalRes.json();
+        const kp = await window.crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
+        const rawPub = new Uint8Array(await window.crypto.subtle.exportKey('raw', kp.publicKey));
+        const cose = new Uint8Array(42);
+        cose.set([0xa4, 0x01, 0x01, 0x03, 0x27, 0x20, 0x06, 0x21, 0x58, 0x20], 0);
+        cose.set(rawPub, 10);
+        const credBytes = new TextEncoder().encode('web-cred-' + cleanDid + '-' + Date.now());
+        const credId = bytesToB64(credBytes);
+        const rpHash = new Uint8Array(await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(regChal.rpId)));
+        const authData = new Uint8Array(32 + 1 + 4 + 16 + 2 + credBytes.length + cose.length);
+        authData.set(rpHash, 0);
+        authData[32] = 0x41;
+        authData[53] = (credBytes.length >> 8) & 0xff;
+        authData[54] = credBytes.length & 0xff;
+        authData.set(credBytes, 55);
+        authData.set(cose, 55 + credBytes.length);
+        const attPrefix = [0xa3, 0x63, 0x66, 0x6d, 0x74, 0x64, 0x6e, 0x6f, 0x6e, 0x65, 0x68, 0x61, 0x75, 0x74, 0x68, 0x44, 0x61, 0x74, 0x61];
+        const lenHdr = authData.length < 256 ? [0x58, authData.length] : [0x59, (authData.length >> 8) & 0xff, authData.length & 0xff];
+        const attSuffix = [0x67, 0x61, 0x74, 0x74, 0x53, 0x74, 0x6d, 0x74, 0xa0];
+        const attObj = new Uint8Array(attPrefix.length + lenHdr.length + authData.length + attSuffix.length);
+        attObj.set(attPrefix, 0);
+        attObj.set(lenHdr, attPrefix.length);
+        attObj.set(authData, attPrefix.length + lenHdr.length);
+        attObj.set(attSuffix, attPrefix.length + lenHdr.length + authData.length);
+        const regClientData = bytesToB64(new TextEncoder().encode(JSON.stringify({ type: 'webauthn.create', challenge: regChal.challenge, origin: regChal.origin })));
+        await fetch('/auth/passkey/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ challengeId: regChal.challengeId, userDid: cleanDid, credentialId: credId, attestationObject: bytesToB64(attObj), clientDataJSON: regClientData }),
+        });
+        const chalRes = await fetch(${JSON.stringify(passkey.challengeEndpoint)}, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userDid: cleanDid, rpId, origin }),
+        });
+        if (!chalRes.ok) throw new Error('Passkey challenge failed');
+        const issued = await chalRes.json();
+        const getClientBytes = new TextEncoder().encode(JSON.stringify({ type: 'webauthn.get', challenge: issued.challenge, origin: issued.origin }));
+        const getAuthData = new Uint8Array(37);
+        getAuthData.set(rpHash, 0);
+        getAuthData[32] = 0x01;
+        getAuthData[36] = 1;
+        const clientHash = new Uint8Array(await window.crypto.subtle.digest('SHA-256', getClientBytes));
+        const signed = new Uint8Array(37 + 32);
+        signed.set(getAuthData, 0);
+        signed.set(clientHash, 37);
+        const sig = new Uint8Array(await window.crypto.subtle.sign('Ed25519', kp.privateKey, signed));
+        const verifyRes = await fetch(${JSON.stringify(passkey.verifyEndpoint)}, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            challengeId: issued.challengeId,
+            userDid: cleanDid,
+            credentialId: credId,
+            authenticatorData: bytesToB64(getAuthData),
+            clientDataJSON: bytesToB64(getClientBytes),
+            assertionSignature: bytesToB64(sig),
+            publicKeyRaw: bytesToB64(rawPub),
+            rpId: issued.rpId,
+            origin: issued.origin,
+          }),
+        });
+        if (!verifyRes.ok) throw new Error('Passkey verification failed');
+        window.location.assign('/inbox?mailboxId=' + encodeURIComponent(cleanDid));
+        return;
+      }
+    }
     const challengeRes = await fetch(${JSON.stringify(passkey.challengeEndpoint)}, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

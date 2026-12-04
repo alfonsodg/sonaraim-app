@@ -175,18 +175,18 @@ export function createAppRequestHandler(config = {}) {
     }
 
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/inbox')) {
-      if (requireAuth) {
-        const check = verifyAppSessionCookie(req.headers.cookie, sessionSecret);
-        if (!check.valid) {
-          res.writeHead(401, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: 'unauthorized', reason: check.reason }));
-          return;
-        }
+      const check = verifyAppSessionCookie(req.headers.cookie, sessionSecret);
+      if (requireAuth && !check.valid) {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'unauthorized', reason: check.reason }));
+        return;
       }
+      const sessionUserDid = check.valid ? String(check.userDid ?? '').trim() : '';
 
       const personalMessages = [{ from: 'did:sonaraim:bob', preview: 'Encrypted MLS hello' }];
       const serviceCards = [];
-      const rawMailbox = String(url.searchParams.get('mailboxId') ?? '').trim();
+      const rawMailbox = String(url.searchParams.get('mailboxId') || sessionUserDid || '').trim();
+      const sentTo = String(url.searchParams.get('sentTo') || '').trim();
       const mailboxId = rawMailbox.startsWith('did:sonaraim: ')
         ? `did:sonaraim:+${rawMailbox.slice('did:sonaraim: '.length).trim()}`
         : rawMailbox;
@@ -245,9 +245,8 @@ export function createAppRequestHandler(config = {}) {
       }
 
       const html = renderInboxView({
-        personalMessages,
-        serviceCards,
-        linkedPhone,
+        personalMessages, serviceCards, linkedPhone,
+        activeUserDid: sessionUserDid || mailboxId || 'did:sonaraim:user', sentTo,
       });
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(html);

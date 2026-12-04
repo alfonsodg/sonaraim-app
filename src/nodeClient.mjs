@@ -108,13 +108,15 @@ export async function sendP2pEnvelopeToNode(nodeApiBaseUrl, message, timeoutMs =
   const envelopeId = String(
     message.envelope_id ?? `env-p2p-${crypto.randomBytes(4).toString('hex')}`
   );
+  const authToken = String(message.nodeApiToken ?? process.env.NODE_API_AUTH_TOKEN ?? '').trim();
+  const { nodeApiToken: _omitToken, ...payloadFields } = message;
   const payloadHex = Buffer.from(
     JSON.stringify({
       senderDid,
       recipientDid,
       text,
       sentAt: new Date().toISOString(),
-      ...message,
+      ...payloadFields,
     }),
     'utf8'
   ).toString('hex');
@@ -125,6 +127,7 @@ export async function sendP2pEnvelopeToNode(nodeApiBaseUrl, message, timeoutMs =
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
     },
     body: JSON.stringify({
       envelope_id: envelopeId,

@@ -178,7 +178,7 @@ export async function handleInboxMessageRoutes(req, res, url, ctx) {
       }
 
       res.writeHead(303, {
-        Location: `/inbox?mailboxId=${encodeURIComponent(recipientDid)}`,
+        Location: `/inbox?mailboxId=${encodeURIComponent(senderDid)}&sentTo=${encodeURIComponent(recipientDid)}`,
       });
       res.end();
       return true;
