@@ -33,14 +33,19 @@
 - **EAS Native Build Automation (`mobile/eas.json`)**: Pre-configured build profiles (`development`, `preview`, `production`) for Expo Application Services (EAS) to compile native Android (AAB/APK) and iOS (IPA) release packages.
 - **Installable Mobile PWA (`src/phonePairing.mjs`)**: Standalone Progressive Web App manifest served at `/manifest.webmanifest`.
 - **React Native (Expo) Mobile App (`mobile/`)**: Full-featured sovereign mobile application for iOS and Android featuring Dual Inbox stream switching, WhatsApp-parity chat, native card actions, and encrypted call rooms.
+- **WhatsApp-Style Web Client (`src/ui/chatShell.mjs`, `src/ui/inboxView.mjs`, `src/inboxModel.mjs`)**: Server-rendered Dual Inbox with a conversation list, incoming/outgoing bubbles, delivery ticks, and a compose bar. The `Chats` tab carries the personal `did:sonaraim:` stream and the `Empresas` tab carries verified `did:web` services with its own violet identity (`VERIFIED BUSINESS · did:web` chip), so a business card can never be mistaken for a personal message. Consent revocation is one tap, returns a signed receipt, and leaves the personal mailbox intact.
 
 ---
 
 ## 📸 Screenshots
 
-| Dual Inbox (Desktop Interface) | Dual Inbox (Mobile App Experience) | Instant Clip Smart Fallback |
-| :---: | :---: | :---: |
-| ![Dual Inbox Desktop](docs/images/app-inbox-desktop.png) | ![Dual Inbox Mobile](docs/images/app-inbox-mobile.png) | ![Instant Clip Smart Fallback](docs/images/app-instant-clip.png) |
+Captured from the live deployment with the coordinator's `tests/e2e/capture-app-screenshots.mjs`. The conversation is a
+real federated exchange between two relay nodes and the card is a real signed `did:web` card — the inbox never renders
+invented content.
+
+| Chats (desktop) | Chats (phone width) | Empresas (verified business) | Instant Clip |
+| :---: | :---: | :---: | :---: |
+| ![Chats at desktop width](docs/images/app-inbox-desktop.png) | ![Chats at phone width](docs/images/app-inbox-mobile.png) | ![Empresas verified business](docs/images/app-empresas.png) | ![Instant Clip Smart Fallback](docs/images/app-instant-clip.png) |
 
 ---
 
@@ -111,16 +116,26 @@ The core web runtime (`src/server.mjs`) exposes the following endpoints:
 | Endpoint | Method | Description |
 | :--- | :--- | :--- |
 | `/health` | `GET` | Health check probe returning service status and timestamp |
+| `/metrics` | `GET` | Prometheus metrics |
+| `/login` | `GET` | Passkey WebAuthn sign-in view |
 | `/manifest.webmanifest` | `GET` | W3C Web App Manifest for mobile PWA installation |
 | `/auth/phone/register` | `POST` | E.164 phone registration and blinded token issuance |
 | `/auth/devices/pair` | `POST` | 6-digit numeric companion device pairing session creation and redemption |
 | `/auth/passkey/challenge` | `POST` | WebAuthn authentication challenge generation |
 | `/auth/passkey/verify` | `POST` | WebAuthn assertion verification and session cookie issuance |
-| `/inbox` | `GET` | Protected Dual Inbox view (HTML or JSON) |
+| `/auth/passkey/register/challenge` | `POST` | WebAuthn registration challenge for a new Passkey |
+| `/auth/passkey/register` | `POST` | Passkey registration with COSE Ed25519 attestation verification |
+| `/inbox` | `GET` | Protected Dual Inbox view (`?tab=chats` personal stream, `?tab=empresas` verified services) |
 | `/inbox/messages` | `POST` | Outgoing encrypted P2P message dispatch to Node relay |
+| `/inbox/consent/revoke` | `POST` | One-tap consent revocation returning a signed receipt and preserving the personal mailbox |
+| `/directory` | `GET` | Verified `did:web` service directory |
+| `/c/{token}` | `GET` | Instant Clip card for un-onboarded recipients |
+| `/c/{token}/act` | `POST` | Instant Clip action submission |
 | `/api/calls/token` | `POST` | LiveKit encrypted room token minting |
-| `/api/contacts/discover`| `POST` | Blinded identifier Private Set Intersection (PSI) contact discovery |
-| `/api/mailbox/:id` | `GET` | Mailbox envelopes retrieval |
+| `/api/contacts/discover` | `POST` | Blinded identifier Private Set Intersection (PSI) contact discovery |
+| `/api/mailbox/{mailboxId}` | `GET` | Mailbox envelopes retrieval |
+| `/api/vault/seal` | `POST` | Server-side sealing of state with the session-derived vault key |
+| `/api/vault/open` | `POST` | Server-side opening of sealed state |
 
 ---
 
@@ -162,14 +177,31 @@ sonaraim-app/
 ├── src/                     # Core Web & PWA Server Engine
 │   ├── apiRoutes.mjs        # Passkey, discovery, and message endpoints
 │   ├── cardRenderer.mjs     # Zero-HTML declarative card parser & Ed25519 verifier
+│   ├── clipRoutes.mjs       # Instant Clip views, actions, and consent revocation
 │   ├── contactDiscovery.mjs # PSI contact discovery & LiveKit token issuance
+│   ├── directoryRoutes.mjs  # Verified did:web service directory
 │   ├── dualInbox.mjs        # PERSONAL vs SERVICES router & ConsentToken manager
+│   ├── inboxModel.mjs       # Conversation grouping, stream classification, display names
 │   ├── index.mjs            # Core package entry point
+│   ├── main.mjs             # Server bootstrap
 │   ├── nodeClient.mjs       # Upstream node relay HTTP client
+│   ├── pairingRateLimit.mjs # Companion pairing rate limiting
+│   ├── passkeyRegistration.mjs # Passkey registration ceremony
+│   ├── passkeyRoutes.mjs    # Passkey challenge/verify/register routes
 │   ├── passkeySession.mjs   # WebAuthn challenge & session verification
 │   ├── phonePairing.mjs     # Phone normalization, 6-digit pairing, and PWA manifest
 │   ├── server.mjs           # HTTP server and route dispatcher
-│   └── zkVault.mjs          # Passkey WebAuthn PRF key derivation & AES-256-GCM vault
+│   ├── sessionCookie.mjs    # Signed session cookie helpers
+│   ├── staticRoutes.mjs     # Static asset serving (icons, service worker, manifest)
+│   ├── vaultRoutes.mjs      # Server-side vault seal/open endpoints
+│   ├── webauthnCose.mjs     # COSE Ed25519 attestation parsing and verification
+│   ├── zkVault.mjs          # Passkey WebAuthn PRF key derivation & AES-256-GCM vault
+│   └── ui/                  # Server-rendered views
+│       ├── chatShell.mjs    # WhatsApp-style document shell (app bar, two panes, bubbles)
+│       ├── htmlUtils.mjs    # HTML escaping helpers
+│       ├── inboxView.mjs    # Dual Inbox view (Chats / Empresas tabs, cards, revocation)
+│       ├── instantClipView.mjs # Instant Clip card view
+│       └── passkeyLoginView.mjs # Passkey sign-in view
 ├── tests/
 │   └── app.test.mjs         # Automated node:test verification suite
 ├── Dockerfile               # Multi-stage build and minimal runtime container
