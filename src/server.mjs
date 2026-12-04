@@ -178,6 +178,13 @@ export function createAppRequestHandler(config = {}) {
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/inbox')) {
       const check = verifyAppSessionCookie(req.headers.cookie, sessionSecret);
       if (requireAuth && !check.valid) {
+        const accept = String(req.headers.accept ?? '');
+        if (accept.includes('text/html')) {
+          // Browser navigation lands on the Passkey sign-in page instead of raw JSON (#39).
+          res.writeHead(302, { Location: '/login' });
+          res.end();
+          return;
+        }
         res.writeHead(401, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: 'unauthorized', reason: check.reason }));
         return;
