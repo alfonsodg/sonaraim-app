@@ -226,7 +226,9 @@ test('#26: senderDid mismatch rejected; session sender accepted', async () => {
       }),
     });
     assert.equal(implicit.status, 200);
-    assert.equal(seenPayloads.length, 2);
+    // Each accepted send stores the recipient envelope plus a copy in the sender's own
+    // mailbox (issue #35), so two sends produce four relay envelopes.
+    assert.equal(seenPayloads.length, 4);
     for (const payload of seenPayloads) {
       assert.equal(payload.sender_did, 'did:sonaraim:alice');
     }

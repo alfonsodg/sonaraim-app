@@ -30,6 +30,15 @@ export { renderInboxView } from './ui/inboxView.mjs';
 export { renderPasskeyLoginView } from './ui/passkeyLoginView.mjs';
 export { renderInstantClipView } from './ui/instantClipView.mjs';
 export { escapeHtml, renderAppShell } from './ui/htmlUtils.mjs';
+export { renderChatShell } from './ui/chatShell.mjs';
+export {
+  displayNameForDid,
+  initialsFor,
+  avatarColorFor,
+  formatClock,
+  classifyEnvelopes,
+  groupConversations,
+} from './inboxModel.mjs';
 
 export {
   blindContactIdentifier,

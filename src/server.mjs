@@ -19,6 +19,7 @@ import {
 } from './apiRoutes.mjs';
 import { handleDirectoryRoutes } from './directoryRoutes.mjs';
 import { handleVaultRoutes } from './vaultRoutes.mjs';
+import { classifyEnvelopes, groupConversations } from './inboxModel.mjs';
 import {
   handlePasskeyAuthRoutes,
 } from './passkeyRoutes.mjs';
@@ -187,6 +188,9 @@ export function createAppRequestHandler(config = {}) {
       const serviceCards = [];
       const rawMailbox = String(url.searchParams.get('mailboxId') || sessionUserDid || '').trim();
       const sentTo = String(url.searchParams.get('sentTo') || '').trim();
+      const activeTab = url.searchParams.get('tab') === 'empresas' ? 'empresas' : 'chats';
+      const activePeer = String(url.searchParams.get('peer') || '').trim();
+      const activeCardTitle = String(url.searchParams.get('card') || '').trim();
       const revokedTenant = String(url.searchParams.get('revoked') || '').trim();
       const revokedAt = String(url.searchParams.get('revokedAt') || '').trim();
       const revocationReceipt =
@@ -199,51 +203,29 @@ export function createAppRequestHandler(config = {}) {
         linkedPhone = mailboxId.slice('did:sonaraim:'.length);
       }
 
+      let conversations = [];
       if (mailboxId) {
         counters.mailboxSyncTotal += 1;
         const synced = await fetchMailboxEnvelopes(config.nodeApiBaseUrl, mailboxId, 1500);
-        for (const env of synced.envelopes) {
-          const payload = env.decodedPayload;
-          const cardObj = payload?.card && typeof payload.card === 'object' ? payload.card : null;
-          const cardTitle = payload?.title ?? payload?.cardTitle ?? cardObj?.title;
-          const cardTenant =
-            payload?.tenantDid ?? payload?.tenant_did ?? cardObj?.tenant_did ?? cardObj?.tenantDid;
-          if (payload && (cardTenant || cardTitle)) {
-            const rawActions = Array.isArray(payload.actions)
-              ? payload.actions
-              : Array.isArray(cardObj?.actions)
-                ? cardObj.actions
-                    .map((a) => (typeof a === 'string' ? a : a?.label))
-                    .filter(Boolean)
-                : payload.actionLabel
-                  ? [String(payload.actionLabel)]
-                  : ['View'];
-            serviceCards.push({
-              tenantDid: String(cardTenant || defaultMerchantDid),
-              title: String(cardTitle || 'Verified Service Card'),
-              actions: rawActions.length > 0 ? rawActions : ['View'],
-              clipToken: payload.clipToken,
-            });
-          } else {
-            const from = String(
-              payload?.senderDid ?? env.sender_did ?? env.senderDid ?? 'did:sonaraim:peer'
-            );
-            const preview = String(
-              payload?.text ?? env.preview ?? env.ciphertext_b64 ?? env.envelope_id ?? 'Queued MLS envelope'
-            );
-            const mediaPointer =
-              payload?.mediaPointer && typeof payload.mediaPointer === 'object'
-                ? payload.mediaPointer
-                : null;
-            personalMessages.push({ from, preview, ...(mediaPointer ? { mediaPointer } : {}) });
-          }
-        }
+        const classified = classifyEnvelopes(synced.envelopes, defaultMerchantDid);
+        serviceCards.push(...classified.serviceCards);
+        conversations = groupConversations(classified.personalEnvelopes, sessionUserDid || mailboxId);
+        personalMessages.push(
+          ...classified.personalEnvelopes.map((env) => ({
+            from: String(
+              env.decodedPayload?.senderDid ?? env.sender_did ?? env.senderDid ?? 'did:sonaraim:peer'
+            ),
+            preview: String(
+              env.decodedPayload?.text ?? env.preview ?? env.ciphertext_b64 ?? env.envelope_id ?? ''
+            ),
+          }))
+        );
       }
 
       const html = renderInboxView({
         personalMessages, serviceCards, linkedPhone,
         activeUserDid: sessionUserDid || mailboxId || 'did:sonaraim:user', sentTo,
-        revocationReceipt,
+        revocationReceipt, conversations, activeTab, activePeer, activeCardTitle,
       });
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(html);

@@ -165,6 +165,20 @@ export async function handleInboxMessageRoutes(req, res, url, ctx) {
         ...(mediaPointer ? { mediaPointer } : {}),
       });
 
+      // Keep a copy in the sender's own mailbox so the conversation shows the outgoing
+      // bubble after a refresh (issue #35). A failure here never blocks the delivery.
+      try {
+        await sendP2pEnvelopeToNode(ctx.nodeApiBaseUrl, {
+          senderDid,
+          recipientDid,
+          text,
+          selfCopy: true,
+          ...(mediaPointer ? { mediaPointer } : {}),
+        });
+      } catch {
+        /* best effort sent copy */
+      }
+
       if (prefersJson(req)) {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(
@@ -178,7 +192,7 @@ export async function handleInboxMessageRoutes(req, res, url, ctx) {
       }
 
       res.writeHead(303, {
-        Location: `/inbox?mailboxId=${encodeURIComponent(senderDid)}&sentTo=${encodeURIComponent(recipientDid)}`,
+        Location: `/inbox?tab=chats&mailboxId=${encodeURIComponent(senderDid)}&peer=${encodeURIComponent(recipientDid)}&sentTo=${encodeURIComponent(recipientDid)}`,
       });
       res.end();
       return true;

@@ -132,7 +132,8 @@ test('#27: P2P envelope carries mediaPointer; inbox renders attachment badge', a
       }),
     });
     assert.equal(viaRoute.status, 200);
-    assert.equal(storedItems.length, 2);
+    // Route send stores the recipient envelope plus the sender's own copy (issue #35).
+    assert.equal(storedItems.length, 3);
 
     const inboxRes = await httpRequest(`${baseUrl}/inbox?mailboxId=did:sonaraim:bob`, {
       headers: { Cookie: aliceCookie },
