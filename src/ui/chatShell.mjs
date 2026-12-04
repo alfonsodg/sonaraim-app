@@ -63,7 +63,7 @@ export function renderChatShell({ title, contentHtml }) {
     .wa-identity code { font-family: ui-monospace, Menlo, Consolas, monospace; color: #fff; }
     .wa-layout {
       flex: 1 1 auto; min-height: 0; display: grid;
-      grid-template-columns: 300px 1fr; background: var(--wa-panel);
+      grid-template-columns: 300px minmax(0, 1fr); background: var(--wa-panel);
     }
     .wa-list {
       border-right: 1px solid var(--wa-border); background: #fff;
@@ -110,10 +110,12 @@ export function renderChatShell({ title, contentHtml }) {
       background: var(--wa-head); border-bottom: 1px solid var(--wa-border);
       padding: 8px 14px; display: flex; align-items: center; gap: 10px; flex: 0 0 auto;
     }
-    .wa-chat-name { font-size: 15px; font-weight: 600; }
+    .wa-chat-head > div { min-width: 0; }
+    .wa-chat-name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
     .wa-chat-sub {
       font-size: 11px; color: var(--wa-muted);
       font-family: ui-monospace, Menlo, Consolas, monospace;
+      overflow-wrap: anywhere;
     }
     .wa-refresh {
       margin-left: auto; text-decoration: none; color: var(--wa-muted);
@@ -189,9 +191,13 @@ export function renderChatShell({ title, contentHtml }) {
       padding: 5px 10px; font-size: 12px; cursor: pointer;
     }
     @media (max-width: 768px) {
-      .wa-layout { grid-template-columns: 1fr; }
+      .wa-layout { grid-template-columns: minmax(0, 1fr); }
       .wa-list { max-height: 36vh; }
-      .wa-identity { max-width: 34%; }
+      .wa-appbar { flex-wrap: wrap; row-gap: 6px; }
+      .wa-identity { max-width: 100%; margin-left: 0; }
+      .wa-messages { padding: 12px; }
+      .wa-compose { flex-wrap: wrap; }
+      .wa-compose input[name="recipientDid"] { flex: 1 1 100%; }
     }
     @media (max-width: 375px) {
       .wa-appbar { padding: 6px 10px; gap: 8px; }
